@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset Password - AngulHomes</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: #F1F5F9; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { width: 100%; max-width: 420px; background: #FFFFFF; border-radius: 18px; padding: 26px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08); border: 1px solid #E2E8F0; }
+    .brand { text-align: center; margin-bottom: 18px; }
+    .brand h1 { margin: 0; color: #1D4ED8; font-size: 24px; font-weight: 800; }
+    .brand p { margin: 4px 0 0; color: #64748B; font-size: 13px; }
+    h2 { margin: 0 0 8px; color: #0F172A; font-size: 19px; text-align: center; }
+    .sub { margin: 0 0 18px; color: #64748B; font-size: 13px; text-align: center; line-height: 1.5; }
+    label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin: 12px 0 6px; }
+    input { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 15px; background: #F8FAFC; color: #0F172A; }
+    input:focus { outline: none; border-color: #1D4ED8; background: #FFFFFF; }
+    button { width: 100%; margin-top: 18px; padding: 13px; border: none; border-radius: 11px; background: #1D4ED8; color: #FFFFFF; font-size: 15px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: 0.65; cursor: not-allowed; }
+    .msg { margin-top: 14px; padding: 11px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; display: none; line-height: 1.45; }
+    .msg.error { display: block; background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+    .msg.success { display: block; background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; }
+    .msg.info { display: block; background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <h1>AngulHomes</h1>
+      <p>Zero-Brokerage Room &amp; Home Rentals in Angul</p>
+    </div>
+    <h2>Set New Password</h2>
+    <p class="sub">Apna naya password neeche enter karein (minimum 6 characters).</p>
+    <div id="status" class="msg info">Verifying reset link...</div>
+    <form id="resetForm" style="display:none;">
+      <label for="pwd">New Password</label>
+      <input id="pwd" type="password" minlength="6" placeholder="Minimum 6 characters" required />
+      <label for="confirmPwd">Confirm New Password</label>
+      <input id="confirmPwd" type="password" minlength="6" placeholder="Re-enter new password" required />
+      <button id="submitBtn" type="submit">Update Password</button>
+    </form>
+  </div>
+  <script>
+    const SUPABASE_URL = "https://" + "bzijnbhuotmhkjjtinjn" + ".supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ6aWpuYmh1b3RtaGtqanRpbmpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNzk2OTAsImV4cCI6MjExMjg1NTY5MH0.HuQkdziQMs8CCNGS_ltoYWAeG5eIX8_77Ekl2kanM54";
+    const statusEl = document.getElementById("status");
+    const formEl = document.getElementById("resetForm");
+    const submitBtn = document.getElementById("submitBtn");
+    let activeAccessToken = "";
+
+    function showMsg(type, text) {
+      statusEl.className = "msg " + type;
+      statusEl.textContent = text;
+    }
+
+    function readyForReset(token) {
+      activeAccessToken = token;
+      statusEl.style.display = "none";
+      formEl.style.display = "block";
+    }
+
+    async function init() {
+      try {
+        const searchParams = new URLSearchParams(window.location.search);
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const errDesc = searchParams.get("error_description") || hashParams.get("error_description");
+        if (errDesc) {
+          showMsg("error", "Reset link invalid ya expire ho gaya hai: " + errDesc);
+          return;
+        }
+        const accessToken = hashParams.get("access_token");
+        if (accessToken) {
+          readyForReset(accessToken);
+          return;
+        }
+        const tokenHash = searchParams.get("token_hash");
+        const type = searchParams.get("type") || "recovery";
+        if (tokenHash) {
+          const res = await fetch(SUPABASE_URL + "/auth/v1/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY },
+            body: JSON.stringify({ token_hash: tokenHash, type: type })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.access_token) {
+            showMsg("error", data.msg || data.error_description || "Reset link verify nahi ho saka.");
+            return;
+          }
+          readyForReset(data.access_token);
+          return;
+        }
+        showMsg("error", "Reset link missing ya expire ho gaya hai. Kripya AngulHomes app se dobara Forgot Password request bhejein.");
+      } catch (e) {
+        showMsg("error", e.message || "Link verify nahi ho saka.");
+      }
+    }
+
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pwd = document.getElementById("pwd").value;
+      const confirmPwd = document.getElementById("confirmPwd").value;
+      if (pwd.length < 6) {
+        showMsg("error", "Password kam se kam 6 characters ka hona chahiye.");
+        return;
+      }
+      if (pwd !== confirmPwd) {
+        showMsg("error", "Dono passwords match nahi kar rahe hain.");
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Updating...";
+      try {
+        const res = await fetch(SUPABASE_URL + "/auth/v1/user", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + activeAccessToken
+          },
+          body: JSON.stringify({ password: pwd })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showMsg("error", data.msg || data.error_description || "Password update nahi ho saka.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Update Password";
+          return;
+        }
+        formEl.style.display = "none";
+        showMsg("success", "Password successfully updated! Ab aap AngulHomes app khol kar apne naye password se Sign In kar sakte hain.");
+      } catch (err) {
+        showMsg("error", err.message || "Network error. Dobara try karein.");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Update Password";
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
