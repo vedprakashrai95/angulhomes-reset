@@ -43,7 +43,7 @@
   </div>
   <script>
     const SUPABASE_URL = "https://" + "bzijnbhuotmhkjjtinjn" + ".supabase.co";
-    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ6aWpuYmh1b3RtaGtqanRpbmpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNzk2OTAsImV4cCI6MjExMjg1NTY1MH0.HuQkdziQMs8CCNGS_ltoYWAeG5eIX8_77Ek12kanM54";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ6aWpuYmh1b3RtaGtqanRpbmpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNzk2OTAsImV4cCI6MjExMjg1NTY5MH0.HuQkdziQMs8CCNGS_ltoYWAeG5eIX8_77Ek12kanM54";
     const statusEl = document.getElementById("status");
     const formEl = document.getElementById("resetForm");
     const submitBtn = document.getElementById("submitBtn");
@@ -122,7 +122,7 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          showMsg("error", data.msg || data.error_description || "Could not update password. Please try again.");
+          showMsg("error", data.msg || data.message || data.error_description || data.error || ("Could not update password (HTTP " + res.status + "). Please try again."));
           submitBtn.disabled = false;
           submitBtn.textContent = "Update Password";
           return;
